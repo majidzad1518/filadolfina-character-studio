@@ -130,7 +130,7 @@ const runtime={
    seek(f){frame=Math.max(0,Math.min(Number(timeline.duration)||240,Number(f)||0));apply(frame);render();},
    getFrame(){return frame;},
    getMediaState(){return [...media].map(([id,m])=>({id,kind:m.kind,currentTime:m.el.currentTime||0,paused:m.el.paused,readyState:m.el.readyState}));},
-   destroy(){playing=false;destroyed=true;if(raf)cancelAnimationFrame(raf);raf=0;mediaBlocked.clear();media.forEach(({el})=>{el.pause();el.removeAttribute('src');el.load();});media.clear();}
+   destroy(){playing=false;destroyed=true;if(raf)cancelAnimationFrame(raf);raf=0;mediaBlocked.clear();media.forEach(({el})=>{el.pause?.();el.removeAttribute?.('src');el.load?.();});media.clear();}
   };
  }
 };
