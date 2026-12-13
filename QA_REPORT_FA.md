@@ -282,8 +282,12 @@
 - انتخاب رأس‌ها در حافظه UI نگهداری می‌شود و در فایل پروژه serialize نمی‌شود.
 
 ### بررسی‌های انجام‌شده
-- Syntax parse فایل‌های JavaScript و اعتبارسنجی Manifest/نسخه: در این مرحله باید پس از ثبت commit اجرا شود.
-- آزمون ایزوله انتخاب و تعامل pointer در مرورگر واقعی هنوز اجرا نشده است.
+- Syntax parse هر ۷ فایل JavaScript افزونه (`workspace.js`، `engine.js`، `tool-engine.js`، `runtime.js`، `settings.js`، `code-bridge.js` و `module.js`): PASS.
+- اعتبارسنجی JSON Manifest، وجود فایل‌های معرفی‌شده در `manifest.parts` و تطبیق نسخه 5.2.0-dev.5 در Manifest و Runtime و API Workspace: PASS.
+- آزمون ایزوله Engine: جابه‌جایی مستقیم رأس، تبدیل گروهی دو رأس، دریافت هندسه Deformed، حفظ UV و وزن‌های Skinning و رد شاخص نامعتبر: PASS.
+- بررسی اتصال ابزار Vertex در Tool Engine، میانبر `Shift+V`، فرمان Command Palette و تنظیمات Inspector: PASS.
+- بررسی ایستای منطق Pointer Down/Move/Up/Cancel و ثبت Undo checkpoint فقط پس از شروع Drag: PASS.
+- تعامل pointer و hit-testing در مرورگر واقعی هنوز اجرا نشده است؛ نتیجه مرورگر PASS اعلام نمی‌شود.
 
 ### محدودیت‌ها
 - Gizmo چرخش/مقیاس رأس‌ها، Weight Painting بصری و نگاشت معکوس کامل مختصات Deformed به مختصات پایه هنوز تکمیل نشده‌اند.
