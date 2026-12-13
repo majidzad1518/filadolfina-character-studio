@@ -44,7 +44,7 @@ function draw(ctx,c){
  });
 }
 const runtime={
- version:'5.2.0-dev.1',
+ version:'5.2.0-dev.2',
  resolve:id=>get(id),list,draw,gradientPaint,
  createPicker(options={}){const select=document.createElement('select');select.setAttribute('aria-label',options.label||'انتخاب کاراکتر');const empty=document.createElement('option');empty.value='';empty.textContent=options.placeholder||'انتخاب کاراکتر';select.append(empty);list().filter(x=>!options.type||x.type===options.type).forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.name;select.append(o)});return select;},
  attach(target,characterId){const character=get(characterId);if(!character||!target)return false;target.characterId=character.id;target.character=character;return true;},
@@ -79,7 +79,7 @@ const runtime={
     const time=Math.max(0,Math.min(target,Math.max(0,Math.min(duration,limit)-.015)));
     if(Math.abs((el.currentTime||0)-time)>(shouldPlay?.22:.015)){try{el.currentTime=time}catch(e){}}
     el.playbackRate=Math.max(.1,Math.min(4,Number(item.playbackRate)||1));
-    if(kind==='audio'){el.volume=Math.max(0,Math.min(1,Number(item.volume??1)));el.muted=!!item.muted;}
+    el.volume=Math.max(0,Math.min(1,Number(item.volume??1)));el.muted=!!item.muted;
     if(shouldPlay&&el.paused&&!mediaBlocked.has(item.id)){const p=el.play();if(p?.catch)p.catch(error=>{mediaBlocked.add(item.id);canvas.dispatchEvent(new CustomEvent('fd:character-media-error',{detail:{clipId:item.id,message:String(error?.message||error)}}));});}
     else if(!shouldPlay&&!el.paused)el.pause();
    });
@@ -115,7 +115,7 @@ const runtime={
   const dispatchTimelineEvents=(from,to)=>{tracks.forEach(tr=>{if(tr.muted||tr.visible===false)return;(tr.items||[]).forEach(it=>{if(!['event','script'].includes(it.command)||it.type!=='action')return;const at=Number(it.start)||0;if(at>from&&at<=to){const target=c.layers.find(l=>l.id===it.targetId)||null;if(it.command==='event'){canvas.dispatchEvent(new CustomEvent('fd:character-timeline-event',{detail:{name:it.name,frame:at,targetId:it.targetId||null,characterId:c.id}}));}else{try{const emit=(name,detail={})=>canvas.dispatchEvent(new CustomEvent(String(name),{detail}));const run=new Function('studio','project','frame','layer','emit','"use strict";\\n'+String(it.script||''));run(api,c,at,target,emit);}catch(error){canvas.dispatchEvent(new CustomEvent('fd:character-timeline-error',{detail:{message:String(error?.message||error),clipId:it.id}}));}}}});});};
   const tick=t=>{
    if(!playing||destroyed)return;if(!last)last=t;const dt=(t-last)/1000;last=t;const previous=frame;
-   frame+=dt*(anim?.fps||fps||12);
+   frame+=dt*fps;
    const max=Math.max(anim?.frames?.length?Math.max(...anim.frames.map(x=>Number(x.frame)||0)):0,Math.max(1,Number(timeline.duration)||240));
    if(frame>max){if(anim?.loop!==false&&timeline.loop!==false){frame=frame%Math.max(1,max);dispatchTimelineEvents(previous,max);dispatchTimelineEvents(-1,frame);}else{frame=max;playing=false;dispatchTimelineEvents(previous,frame);}}
    else dispatchTimelineEvents(previous,frame);
