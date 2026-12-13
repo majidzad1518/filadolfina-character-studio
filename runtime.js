@@ -51,14 +51,52 @@ const runtime={
  createPlayer(canvas,characterId,animation){
   const source=get(characterId),ctx=canvas?.getContext?.('2d');if(!source||!ctx)return null;
   const c=JSON.parse(JSON.stringify(source)),base=JSON.parse(JSON.stringify(source));
-  const timeline=base.timeline||{fps:24,duration:240,tracks:[]};
+  const timeline=base.timeline||{fps:24,duration:240,tracks:[]},fps=Math.max(1,Number(timeline.fps)||24);
   const tracks=Array.isArray(timeline.tracks)?timeline.tracks:[];
   const animationTrack=tracks.find(t=>t.type==='animation'&&!t.muted&&t.visible!==false&&t.sourceAnimation);
   const animName=animationTrack?.sourceAnimation||animation;
   const anim=(c.animations||[]).find(a=>a.name===animName)||c.animations?.find(a=>a.name===animation)||c.animations?.[0];
+  const mediaItems=tracks.filter(t=>t.type==='file'&&!t.muted&&t.visible!==false).flatMap(t=>(t.items||[]).filter(i=>i.type==='file').map(item=>({track:t,item})));
+  const media=new Map();
+  mediaItems.forEach(({item})=>{
+   const asset=(timeline.assets||[]).find(a=>a.id===item.assetId),src=asset?.data||asset?.url||item.source||item.url;
+   if(!src)return;
+   const kind=String(item.mime||asset?.mime||'').startsWith('video/')?'video':String(item.mime||asset?.mime||'').startsWith('audio/')?'audio':null;
+   if(!kind)return;
+   const el=document.createElement(kind);el.preload='auto';el.playsInline=true;el.src=src;
+   if(kind==='audio'){el.controls=false;el.style.display='none';}
+   el.addEventListener('error',()=>canvas.dispatchEvent(new CustomEvent('fd:character-media-error',{detail:{clipId:item.id,message:'رسانه بارگذاری نشد'}})));
+   media.set(item.id,{el,kind,item});
+  });
   let frame=0,raf=0,last=0,playing=false,destroyed=false;
   const baselineVisibility=Object.fromEntries((base.layers||[]).map(l=>[l.id,l.visible!==false]));
-  const render=()=>{ctx.__fdCharacterRender=render;ctx.clearRect(0,0,canvas.width,canvas.height);draw(ctx,c);};
+  const mediaTime=(item,f)=>Math.max(0,Number(item.sourceIn)||0)+Math.max(0,f-Number(item.start||0))/fps*Math.max(.1,Math.min(4,Number(item.playbackRate)||1));
+  const syncMedia=(f,shouldPlay)=>{
+   media.forEach(({el,item,kind})=>{
+    const start=Math.max(0,Number(item.start)||0),end=start+Math.max(1,Number(item.duration)||1),active=f>=start&&f<end;
+    if(!active){if(!el.paused)el.pause();return;}
+    const target=mediaTime(item,f),duration=Number.isFinite(el.duration)?el.duration:Infinity,limit=Number.isFinite(Number(item.sourceOut))?Number(item.sourceOut):duration;
+    const time=Math.max(0,Math.min(target,Math.max(0,Math.min(duration,limit)-.015)));
+    if(Math.abs((el.currentTime||0)-time)>(shouldPlay?.22:.015)){try{el.currentTime=time}catch(e){}}
+    el.playbackRate=Math.max(.1,Math.min(4,Number(item.playbackRate)||1));
+    if(kind==='audio'){el.volume=Math.max(0,Math.min(1,Number(item.volume??1)));el.muted=!!item.muted;}
+    if(shouldPlay&&el.paused){const p=el.play();if(p?.catch)p.catch(error=>canvas.dispatchEvent(new CustomEvent('fd:character-media-error',{detail:{clipId:item.id,message:String(error?.message||error)}})));}
+    else if(!shouldPlay&&!el.paused)el.pause();
+   });
+  };
+  const render=()=>{
+   ctx.__fdCharacterRender=render;ctx.clearRect(0,0,canvas.width,canvas.height);draw(ctx,c);
+   media.forEach(({el,kind,item})=>{
+    if(kind!=='video'||el.paused||el.readyState<2||frame<Number(item.start||0)||frame>=Number(item.start||0)+Math.max(1,Number(item.duration)||1))return;
+    const x=Number(item.x)||0,y=Number(item.y)||0,wid=Number(item.w)||canvas.width,hei=Number(item.h)||canvas.height;
+    ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,Number(item.opacity??1)));
+    if(item.fit==='contain'||item.fit==='cover'){
+     const sx=wid/el.videoWidth,sy=hei/el.videoHeight,scale=item.fit==='cover'?Math.max(sx,sy):Math.min(sx,sy),dw=el.videoWidth*scale,dh=el.videoHeight*scale;
+     ctx.beginPath();ctx.rect(x,y,wid,hei);ctx.clip();ctx.drawImage(el,x+(wid-dw)/2,y+(hei-dh)/2,dw,dh);
+    }else ctx.drawImage(el,x,y,wid,hei);
+    ctx.restore();
+   });
+  };
   const apply=f=>{
    if(destroyed)return;
    c.bones=JSON.parse(JSON.stringify(base.bones||[]));c.layers=JSON.parse(JSON.stringify(base.layers||[]));
@@ -72,11 +110,27 @@ const runtime={
    });});
    actions.sort((a,b)=>(Number(a.start)||0)-(Number(b.start)||0));
    actions.forEach(it=>{const target=c.layers.find(l=>l.id===it.targetId);if(target)target.visible=it.command==='show';});
+   syncMedia(f,playing);
   };
-  const dispatchTimelineEvents=(from,to)=>{tracks.forEach(tr=>{if(tr.muted||tr.visible===false)return;(tr.items||[]).forEach(it=>{if(!['event','script'].includes(it.command)||it.type!=='action')return;const at=Number(it.start)||0;if(at>from&&at<=to){const target=c.layers.find(l=>l.id===it.targetId)||null;if(it.command==='event'){canvas.dispatchEvent(new CustomEvent('fd:character-timeline-event',{detail:{name:it.name,frame:at,targetId:it.targetId||null,characterId:c.id}}));}else{try{const emit=(name,detail={})=>canvas.dispatchEvent(new CustomEvent(String(name),{detail}));const run=new Function('studio','project','frame','layer','emit','"use strict";\n'+String(it.script||''));run(api,c,at,target,emit);}catch(error){canvas.dispatchEvent(new CustomEvent('fd:character-timeline-error',{detail:{message:String(error?.message||error),clipId:it.id}}));}}}});});};
-  const tick=t=>{if(!playing||destroyed)return;if(!last)last=t;const dt=(t-last)/1000;last=t;const previous=frame;frame+=dt*(anim?.fps||timeline.fps||12);const max=Math.max(anim?.frames?.length?Math.max(...anim.frames.map(x=>Number(x.frame)||0)):0,Math.max(1,Number(timeline.duration)||240));if(frame>max){if(anim?.loop!==false&&timeline.loop!==false){frame=frame%Math.max(1,max);dispatchTimelineEvents(previous,max);dispatchTimelineEvents(-1,frame);}else{frame=max;playing=false;dispatchTimelineEvents(previous,frame);}}else dispatchTimelineEvents(previous,frame);apply(frame);render();if(playing)raf=requestAnimationFrame(tick);};
+  const dispatchTimelineEvents=(from,to)=>{tracks.forEach(tr=>{if(tr.muted||tr.visible===false)return;(tr.items||[]).forEach(it=>{if(!['event','script'].includes(it.command)||it.type!=='action')return;const at=Number(it.start)||0;if(at>from&&at<=to){const target=c.layers.find(l=>l.id===it.targetId)||null;if(it.command==='event'){canvas.dispatchEvent(new CustomEvent('fd:character-timeline-event',{detail:{name:it.name,frame:at,targetId:it.targetId||null,characterId:c.id}}));}else{try{const emit=(name,detail={})=>canvas.dispatchEvent(new CustomEvent(String(name),{detail}));const run=new Function('studio','project','frame','layer','emit','"use strict";\\n'+String(it.script||''));run(api,c,at,target,emit);}catch(error){canvas.dispatchEvent(new CustomEvent('fd:character-timeline-error',{detail:{message:String(error?.message||error),clipId:it.id}}));}}}});});};
+  const tick=t=>{
+   if(!playing||destroyed)return;if(!last)last=t;const dt=(t-last)/1000;last=t;const previous=frame;
+   frame+=dt*(anim?.fps||fps||12);
+   const max=Math.max(anim?.frames?.length?Math.max(...anim.frames.map(x=>Number(x.frame)||0)):0,Math.max(1,Number(timeline.duration)||240));
+   if(frame>max){if(anim?.loop!==false&&timeline.loop!==false){frame=frame%Math.max(1,max);dispatchTimelineEvents(previous,max);dispatchTimelineEvents(-1,frame);}else{frame=max;playing=false;dispatchTimelineEvents(previous,frame);}}
+   else dispatchTimelineEvents(previous,frame);
+   apply(frame);render();if(playing)raf=requestAnimationFrame(tick);
+  };
   apply(0);render();
-  return{render,play(){if(!playing&&!destroyed){playing=true;last=0;raf=requestAnimationFrame(tick);}},pause(){playing=false;if(raf)cancelAnimationFrame(raf);raf=0;},seek(f){frame=Math.max(0,Number(f)||0);apply(frame);render();},getFrame(){return frame;},destroy(){playing=false;destroyed=true;if(raf)cancelAnimationFrame(raf);raf=0;}};
+  return{
+   render,
+   play(){if(!playing&&!destroyed){playing=true;last=0;syncMedia(frame,true);raf=requestAnimationFrame(tick);}},
+   pause(){playing=false;if(raf)cancelAnimationFrame(raf);raf=0;syncMedia(frame,false);},
+   seek(f){frame=Math.max(0,Math.min(Number(timeline.duration)||240,Number(f)||0));apply(frame);render();},
+   getFrame(){return frame;},
+   getMediaState(){return [...media].map(([id,m])=>({id,kind:m.kind,currentTime:m.el.currentTime||0,paused:m.el.paused,readyState:m.el.readyState}));},
+   destroy(){playing=false;destroyed=true;if(raf)cancelAnimationFrame(raf);raf=0;media.forEach(({el})=>{el.pause();el.removeAttribute('src');el.load();});media.clear();}
+  };
  }
 };
 w.FDCharacterRuntime=runtime;
