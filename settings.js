@@ -1,0 +1,1 @@
+(function(w){'use strict';w.FDCharacterStudio=w.FDCharacterStudio||{};w.FDCharacterStudio.settings={schemaVersion:3,autosave:true,assetFormat:'fdchar.json',maxImageBytes:8388608,historyLimit:60};})(window);
