@@ -10,7 +10,8 @@
 
 ### آزمون‌های اجراشده در این مرحله
 - تجزیه نحوی `workspace.js` و `runtime.js` با JavaScript Function parser: موفق.
-- بررسی متنی وجود مسیرهای Undo، Clipboard Keyframe، محدودسازی زمان و نسخه Runtime: در انتظار اجرای بررسی نهایی پس از commit.
+- بررسی متنی وجود مسیرهای Undo، Clipboard Keyframe، محدودسازی زمان و نسخه Runtime: موفق.
+- بررسی دریافت تمام شش فایل معرفی‌شده در `manifest.parts`: موفق.
 - JSON Manifest: بدون تغییر در این مرحله.
 
 ### آزمون‌های انجام‌نشده
