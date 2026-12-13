@@ -653,10 +653,10 @@ function setupWorkspaceManager(overlay){
  /* Workspace layout engine v4 */
  #fdcs-overlay{--fdcs-left:250px;--fdcs-right:280px;--fdcs-timeline:34vh;--fdcs-props:42fr;--fdcs-tools:34fr;--fdcs-rig:50fr;height:100vh;height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
  #fdcs-overlay>.fdcs-top,#fdcs-overlay>.fdcs-quickbar,#fdcs-overlay>.fdcs-statusbar{flex:0 0 auto}
- #fdcs-overlay .fdcs-main{direction:ltr;display:grid;grid-template-columns:minmax(190px,min(var(--fdcs-left),360px)) 8px minmax(360px,1fr) 8px minmax(190px,min(var(--fdcs-right),360px));grid-template-rows:minmax(0,1fr);gap:0;padding:8px 10px 4px;min-height:360px;height:auto;max-height:none;flex:1 1 0;overflow:hidden;align-items:stretch}
+ #fdcs-overlay .fdcs-main{direction:ltr;display:grid;grid-template-columns:minmax(190px,min(var(--fdcs-left),360px)) 8px minmax(360px,1fr) 8px minmax(190px,min(var(--fdcs-right),360px));grid-template-rows:minmax(0,1fr);gap:0;padding:8px 10px 4px;min-height:0;height:auto;max-height:none;flex:1 1 0;overflow:hidden;align-items:stretch}
  #fdcs-overlay .fdcs-left,#fdcs-overlay .fdcs-right{direction:rtl;display:grid;min-width:0;min-height:0;width:100%;max-width:none;height:100%;overflow:hidden;gap:0;resize:none;background:transparent;border:0;padding:0;align-content:stretch}
- #fdcs-overlay .fdcs-left{grid-template-rows:minmax(120px,var(--fdcs-props)) 8px minmax(110px,1fr)}
- #fdcs-overlay .fdcs-right{grid-template-rows:minmax(110px,var(--fdcs-tools)) 8px minmax(100px,var(--fdcs-rig)) 8px minmax(110px,1fr)}
+ #fdcs-overlay .fdcs-left{grid-template-rows:minmax(0,var(--fdcs-props)) 8px minmax(0,1fr)}
+ #fdcs-overlay .fdcs-right{grid-template-rows:minmax(0,var(--fdcs-tools)) 8px minmax(0,var(--fdcs-rig)) 8px minmax(0,1fr)}
  #fdcs-overlay .fdcs-left>.fdcs-panel,#fdcs-overlay .fdcs-right>.fdcs-panel{min-width:0;min-height:0;width:100%;height:100%;max-height:none;overflow:auto;flex:none!important}
  #fdcs-overlay .fdcs-stage{direction:ltr;position:relative;display:flex!important;align-items:center;justify-content:center;min-width:0;min-height:0;width:100%;height:100%;overflow:auto;resize:none;visibility:visible!important}
  #fdcs-overlay .fdcs-stage canvas{display:block!important;flex:0 0 auto;max-width:calc(100% - 24px)!important;max-height:calc(100% - 24px)!important;width:var(--fdcs-canvas-display,min(640px,100% - 24px))!important;height:var(--fdcs-canvas-display,min(640px,100% - 24px))!important;aspect-ratio:1/1;object-fit:contain;background:#fff;visibility:visible!important;opacity:1!important}
@@ -711,11 +711,11 @@ function setupWorkspaceManager(overlay){
  const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}};
  const saved=(()=>{try{return JSON.parse(localStorage.getItem(LAYOUT_KEY)||'{}')}catch(e){return {}}})();
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
- function applyLayout(o){const w=overlay.clientWidth||window.innerWidth;const minCenter=w<=1050?300:360;const maxSide=Math.max(190,Math.min(360,Math.floor((w-36-minCenter)/2)));
+ function applyLayout(o){const w=overlay.clientWidth||window.innerWidth;const compact=w<=1050,minCenter=compact?300:360,cap=compact?260:360;const maxSide=Math.max(190,Math.min(cap,Math.floor((w-36-minCenter)/2)));
   const l=clamp(Number(o.left)||250,190,maxSide),r=clamp(Number(o.right)||280,190,maxSide);
   overlay.style.setProperty('--fdcs-left',l+'px');overlay.style.setProperty('--fdcs-right',r+'px');
   overlay.style.setProperty('--fdcs-timeline',clamp(Number(o.timeline)||Math.round(window.innerHeight*.34),260,Math.max(300,window.innerHeight*.48))+'px');
-  overlay.style.setProperty('--fdcs-props',clamp(Number(o.props)||42,25,75)+'fr');overlay.style.setProperty('--fdcs-tools',clamp(Number(o.tools)||34,20,65)+'fr');overlay.style.setProperty('--fdcs-rig',clamp(Number(o.rig)||50,20,70)+'fr');
+  overlay.style.setProperty('--fdcs-props',clamp(Number(o.props)||42,25,75)+'%');overlay.style.setProperty('--fdcs-tools',clamp(Number(o.tools)||34,20,65)+'%');overlay.style.setProperty('--fdcs-rig',clamp(Number(o.rig)||50,20,70)+'%');
  }
  let layout={left:saved.left||250,right:saved.right||280,timeline:saved.timeline||Math.round(window.innerHeight*.34),props:saved.props||42,tools:saved.tools||34,rig:saved.rig||50};applyLayout(layout);
  const persist=()=>{localStorage.setItem(LAYOUT_KEY,JSON.stringify(layout));$('workspace-preset').value='custom'};
@@ -724,8 +724,8 @@ function setupWorkspaceManager(overlay){
  const up=e=>{if(!start||(e?.pointerId!==undefined&&pointerId!==null&&e.pointerId!==pointerId))return;start=null;pointerId=null;el.classList.remove('is-dragging');overlay.classList.remove('fdcs-resizing','row-resize');persist();};
  el.addEventListener('pointerdown',down);window.addEventListener('pointermove',move,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
  el.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const d=e.shiftKey?30:10;onMove({dx:e.key==='ArrowRight'?d:e.key==='ArrowLeft'?-d:0,dy:e.key==='ArrowDown'?d:e.key==='ArrowUp'?-d:0,start:{left:layout.left,right:layout.right,timeline:layout.timeline,props:layout.props,tools:layout.tools,rig:layout.rig,rect:main.getBoundingClientRect()}});persist()});}
- drag(colL,'x',({dx,start})=>{const w=overlay.clientWidth||window.innerWidth,max=Math.max(190,Math.min(360,Math.floor((w-36-360)/2)));layout.left=clamp(start.left+dx,190,max);applyLayout(layout)});
- drag(colR,'x',({dx,start})=>{const w=overlay.clientWidth||window.innerWidth,max=Math.max(190,Math.min(360,Math.floor((w-36-360)/2)));layout.right=clamp(start.right-dx,190,max);applyLayout(layout)});
+ drag(colL,'x',({dx,start})=>{const w=overlay.clientWidth||window.innerWidth,compact=w<=1050,minCenter=compact?300:360,cap=compact?260:360,max=Math.max(190,Math.min(cap,Math.floor((w-36-minCenter)/2)));layout.left=clamp(start.left+dx,190,max);applyLayout(layout)});
+ drag(colR,'x',({dx,start})=>{const w=overlay.clientWidth||window.innerWidth,compact=w<=1050,minCenter=compact?300:360,cap=compact?260:360,max=Math.max(190,Math.min(cap,Math.floor((w-36-minCenter)/2)));layout.right=clamp(start.right-dx,190,max);applyLayout(layout)});
  drag(row,'y',({dy,start})=>{layout.timeline=clamp(start.timeline-dy,300,Math.max(420,window.innerHeight*1.25));applyLayout(layout)});
  drag(innerLeft,'y',({dy,start})=>{const h=Math.max(260,left.clientHeight);layout.props=clamp(start.props+dy/h*100,20,75);applyLayout(layout)});
  drag(innerR1,'y',({dy,start})=>{const h=Math.max(300,right.clientHeight);layout.tools=clamp(start.tools+dy/h*100,18,65);applyLayout(layout)});
