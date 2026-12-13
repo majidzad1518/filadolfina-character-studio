@@ -1,3 +1,9 @@
+## اصلاحات تکمیلی dev.9
+
+- دکمه وزن‌دهی خودکار اکنون Skinning را نیز فعال می‌کند و متادیتای مش را ثبت می‌کند.
+- Reset Pose پیش از تغییر، checkpoint می‌گیرد تا Undo واقعاً حالت قبل را بازیابی کند.
+- API عمومی استودیو برای Bind Mesh، Reset Pose و Validate Skinning در دسترس قرار گرفت.
+
 ## نسخه 5.2.0-dev.9 — Mesh Skinning Bind/Reset و Rigging
 
 - API موتور `bindMeshToSkeleton` برای اتصال واقعی مش به اسکلت با وزن‌دهی چنداستخوانی و حداکثر ۴ تأثیر.
