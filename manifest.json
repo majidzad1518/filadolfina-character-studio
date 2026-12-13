@@ -2,7 +2,7 @@
   "apiVersion": "1.0",
   "id": "character_studio",
   "name": "استودیوی ساخت کاراکتر دوبعدی",
-  "version": "5.2.0-dev.14",
+  "version": "5.2.0-dev.15",
   "category": "طراحی و انیمیشن",
   "icon": "🎭",
   "description": "ویرایش بصری رأس‌های مش روی بوم، انتخاب چندگانه، جابه‌جایی تعاملی، ویرایش مختصات و زیرساخت Skinning و Runtime.",
