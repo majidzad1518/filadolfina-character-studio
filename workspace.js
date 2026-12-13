@@ -667,7 +667,7 @@ function setupWorkspaceManager(overlay){
  function applyLayout(o){const w=overlay.clientWidth||window.innerWidth;const minCenter=w<1050?220:280;const maxSide=Math.max(180,Math.floor((w-minCenter-80)/2));
   const l=clamp(Number(o.left)||260,150,Math.min(460,maxSide)),r=clamp(Number(o.right)||260,155,Math.min(480,maxSide));
   overlay.style.setProperty('--fdcs-left',l+'px');overlay.style.setProperty('--fdcs-right',r+'px');
-  overlay.style.setProperty('--fdcs-timeline',clamp(Number(o.timeline)||420,300,Math.max(320,window.innerHeight*1.25))+'px');
+  overlay.style.setProperty('--fdcs-timeline',clamp(Number(o.timeline)||420,300,Math.max(420,window.innerHeight*1.25))+'px');
   overlay.style.setProperty('--fdcs-props',clamp(Number(o.props)||42,20,75)+'%');overlay.style.setProperty('--fdcs-tools',clamp(Number(o.tools)||34,18,65)+'%');overlay.style.setProperty('--fdcs-rig',clamp(Number(o.rig)||50,20,78)+'%');
  }
  let layout={left:saved.left||260,right:saved.right||260,timeline:saved.timeline||420,props:saved.props||42,tools:saved.tools||34,rig:saved.rig||50};applyLayout(layout);
@@ -679,11 +679,11 @@ function setupWorkspaceManager(overlay){
  el.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const d=e.shiftKey?30:10;onMove({dx:e.key==='ArrowRight'?d:e.key==='ArrowLeft'?-d:0,dy:e.key==='ArrowDown'?d:e.key==='ArrowUp'?-d:0,start:{left:layout.left,right:layout.right,timeline:layout.timeline,props:layout.props,tools:layout.tools,rig:layout.rig,rect:main.getBoundingClientRect()}});persist()});}
  drag(colL,'x',({dx,start})=>{layout.left=clamp(start.left+dx,150,Math.min(460,(overlay.clientWidth||innerWidth)-420));applyLayout(layout)});
  drag(colR,'x',({dx,start})=>{layout.right=clamp(start.right-dx,155,Math.min(480,(overlay.clientWidth||innerWidth)-420));applyLayout(layout)});
- drag(row,'y',({dy,start})=>{layout.timeline=clamp(start.timeline-dy,150,Math.max(180,window.innerHeight*.58));applyLayout(layout)});
+ drag(row,'y',({dy,start})=>{layout.timeline=clamp(start.timeline-dy,300,Math.max(420,window.innerHeight*1.25));applyLayout(layout)});
  drag(innerLeft,'y',({dy,start})=>{const h=Math.max(260,left.clientHeight);layout.props=clamp(start.props+dy/h*100,20,75);applyLayout(layout)});
  drag(innerR1,'y',({dy,start})=>{const h=Math.max(300,right.clientHeight);layout.tools=clamp(start.tools+dy/h*100,18,65);applyLayout(layout)});
  drag(innerR2,'y',({dy,start})=>{const h=Math.max(300,right.clientHeight);layout.rig=clamp((start.rig||50)+dy/h*100,20,78);applyLayout(layout)});
- const presets={design:{left:260,right:260,timeline:300,props:42,tools:34,rig:50},rigging:{left:230,right:330,timeline:260,props:35,tools:25,rig:58},animation:{left:210,right:230,timeline:360,props:35,tools:38,rig:48},scripting:{left:340,right:210,timeline:280,props:32,tools:40,rig:48},custom:null};
+ const presets={design:{left:260,right:260,timeline:420,props:42,tools:34,rig:50},rigging:{left:230,right:330,timeline:260,props:35,tools:25,rig:58},animation:{left:210,right:230,timeline:480,props:35,tools:38,rig:48},scripting:{left:340,right:210,timeline:280,props:32,tools:40,rig:48},custom:null};
  function applyPreset(name){if(name==='custom'){layout=Object.assign({},read(),layout);applyLayout(layout);return}if(presets[name]){layout={...presets[name]};applyLayout(layout);persist()}}
  $('workspace-preset').value='design';if(saved.left||saved.right||saved.timeline){layout={...layout,...saved};applyLayout(layout);$('workspace-preset').value='custom'}else applyPreset('design');
  $('workspace-preset').onchange=e=>applyPreset(e.target.value);
