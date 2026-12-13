@@ -44,7 +44,7 @@ function draw(ctx,c){
  });
 }
 const runtime={
- version:'5.2.0-dev.7',
+ version:'5.2.0-dev.8',
  resolve:id=>get(id),list,draw,gradientPaint,
  createPicker(options={}){const select=document.createElement('select');select.setAttribute('aria-label',options.label||'انتخاب کاراکتر');const empty=document.createElement('option');empty.value='';empty.textContent=options.placeholder||'انتخاب کاراکتر';select.append(empty);list().filter(x=>!options.type||x.type===options.type).forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.name;select.append(o)});return select;},
  attach(target,characterId){const character=get(characterId);if(!character||!target)return false;target.characterId=character.id;target.character=character;return true;},
