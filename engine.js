@@ -46,6 +46,26 @@ function analyzeMeshWeights(c,layerId){
  });
  return{ok:true,vertices:vertices.length,weighted,unweighted,invalid,normalizationErrors,averageInfluences:weighted?Number((totalInfluences/weighted).toFixed(2)):0,minInfluences:weighted?min:0,maxInfluences:max,boneCoverage:[...counts].map(([boneId,vertices])=>({boneId,vertices})).sort((a,b)=>b.vertices-a.vertices)};
 }
+
+function setMeshVertexPosition(c,layerId,index,position){
+ const l=(c.layers||[]).find(x=>x&&x.id===layerId),v=l?.mesh?.vertices?.[index];
+ if(!v||!Number.isInteger(index)||!Number.isFinite(Number(position?.x))||!Number.isFinite(Number(position?.y)))return{ok:false,reason:'invalid-vertex-or-position'};
+ v.x=Number(position.x);v.y=Number(position.y);return{ok:true,index,x:v.x,y:v.y};
+}
+function transformMeshVertices(c,layerId,indices,transform={}){
+ const l=(c.layers||[]).find(x=>x&&x.id===layerId),verts=l?.mesh?.vertices;
+ if(!Array.isArray(verts)||!Array.isArray(indices)||!indices.length)return{ok:false,reason:'missing-mesh-or-selection',changed:0};
+ const ids=[...new Set(indices)].filter(i=>Number.isInteger(i)&&i>=0&&i<verts.length&&verts[i]&&Number.isFinite(Number(verts[i].x))&&Number.isFinite(Number(verts[i].y)));
+ if(!ids.length)return{ok:false,reason:'no-valid-vertices',changed:0};
+ const angle=rad(Number(transform.rotation)||0),sx=Number.isFinite(Number(transform.scaleX))?Number(transform.scaleX):1,sy=Number.isFinite(Number(transform.scaleY))?Number(transform.scaleY):1,dx=Number(transform.x)||0,dy=Number(transform.y)||0;
+ const pivot=transform.pivot&&Number.isFinite(Number(transform.pivot.x))&&Number.isFinite(Number(transform.pivot.y))?{x:Number(transform.pivot.x),y:Number(transform.pivot.y)}:ids.reduce((p,i)=>({x:p.x+Number(verts[i].x)/ids.length,y:p.y+Number(verts[i].y)/ids.length}),{x:0,y:0});
+ ids.forEach(i=>{const v=verts[i],x=(Number(v.x)-pivot.x)*sx,y=(Number(v.y)-pivot.y)*sy;v.x=pivot.x+x*Math.cos(angle)-y*Math.sin(angle)+dx;v.y=pivot.y+x*Math.sin(angle)+y*Math.cos(angle)+dy;});
+ return{ok:true,changed:ids.length,indices:ids,pivot};
+}
+function getDeformedMesh(c,layerId){
+ const l=(c.layers||[]).find(x=>x&&x.id===layerId);if(!l?.mesh||!Array.isArray(l.mesh.vertices))return{ok:false,reason:'missing-mesh'};
+ return{ok:true,vertices:deformLayerVertices(c,l),triangles:(l.mesh.triangles||[]).map(t=>[...t]),weights:l.mesh.vertices.map(v=>normalizeWeights(v?.weights,boneMap(c)))};
+}
 function validateMesh(c,layerId){
  const l=(c.layers||[]).find(x=>x&&x.id===layerId),issues=[];
  if(!l?.mesh)return{valid:false,issues:[{code:'missing-mesh',message:'مش برای لایه ساخته نشده است'}]};
@@ -94,5 +114,5 @@ function validateProject(c){
  return{valid:!issues.some(x=>x.severity==='error'),issues,summary:{layers:(c.layers||[]).length,bones:(c.bones||[]).length,animations:(c.animations||[]).length,frames:(c.animations||[]).reduce((n,a)=>n+(a.frames||[]).length,0),meshes:(c.layers||[]).filter(l=>l?.mesh).length,timelineTracks:timeline.summary.tracks,timelineClips:timeline.summary.clips}};
 }
 function validateRig(c){const issues=[],bones=c.bones||[],layers=c.layers||[],ids=new Set();bones.forEach((b,i)=>{if(!b){issues.push({severity:'error',code:'invalid-bone',message:`استخوان شماره ${i+1} خالی است`});return;}if(!b.id)issues.push({severity:'error',code:'bone-id',message:`استخوان شماره ${i+1} شناسه ندارد`});else if(ids.has(b.id))issues.push({severity:'error',code:'duplicate-bone',message:`شناسه استخوان تکراری است: ${b.id}`});ids.add(b.id);if(b.parentId&&!bones.some(x=>x.id===b.parentId))issues.push({severity:'error',code:'missing-parent',message:`والد استخوان «${b.name}» پیدا نشد`});if(!Number.isFinite(Number(b.x))||!Number.isFinite(Number(b.y)))issues.push({severity:'error',code:'bone-position',message:`مختصات استخوان «${b.name}» معتبر نیست`});if(Number(b.limitMin)>Number(b.limitMax))issues.push({severity:'error',code:'limits',message:`محدوده حرکتی استخوان «${b.name}» وارونه است`});});bones.filter(Boolean).forEach(b=>{const seen=new Set();let cur=b;while(cur){if(seen.has(cur.id)){issues.push({severity:'error',code:'cycle',message:`چرخه در زنجیره استخوان «${b.name}» شناسایی شد`});break;}seen.add(cur.id);cur=bones.find(x=>x.id===cur.parentId)||null;}});layers.forEach(l=>{if(l.boneId&&!ids.has(l.boneId))issues.push({severity:'warning',code:'orphan-layer',message:`لایه «${l.name}» به استخوان ناموجود متصل است`});if(l.kind==='folder'&&l.boneId)issues.push({severity:'warning',code:'folder-binding',message:`فولدر «${l.name}» اتصال مستقیم به استخوان دارد؛ اتصال اجزای داخل فولدر را بررسی کنید`});});if(bones.length&&!bones.some(b=>!b.parentId))issues.push({severity:'warning',code:'no-root',message:'استخوان ریشه مشخصی وجود ندارد'});if(!bones.length)issues.push({severity:'warning',code:'empty-rig',message:'اسکلت هنوز استخوانی ندارد'});return{valid:!issues.some(x=>x.severity==='error'),issues,summary:{bones:bones.length,boundLayers:layers.filter(l=>l.boneId&&ids.has(l.boneId)).length,unboundLayers:layers.filter(l=>l.kind!=='folder'&&!l.boneId).length}};}
-w.FDCharacterEngine={version:'1.7.0',chain,world,solveIK,deformVertices,deformLayerVertices,meshSourceVertices,evaluate,ease,transition,normalizeWeights,validateRig,validateTimeline,validateProject,autoWeights,paintWeights,smoothWeights,bindPose,validateMesh,normalizeVertexWeights,normalizeMeshWeights,analyzeMeshWeights};
+w.FDCharacterEngine={version:'1.7.0',chain,world,solveIK,deformVertices,deformLayerVertices,meshSourceVertices,evaluate,ease,transition,normalizeWeights,validateRig,validateTimeline,validateProject,autoWeights,paintWeights,smoothWeights,bindPose,validateMesh,normalizeVertexWeights,normalizeMeshWeights,analyzeMeshWeights,setMeshVertexPosition,transformMeshVertices,getDeformedMesh};
 })(window);
