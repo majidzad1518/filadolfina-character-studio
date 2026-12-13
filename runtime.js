@@ -57,7 +57,7 @@ const runtime={
   const animName=animationTrack?.sourceAnimation||animation;
   const anim=(c.animations||[]).find(a=>a.name===animName)||c.animations?.find(a=>a.name===animation)||c.animations?.[0];
   const mediaItems=tracks.filter(t=>t.type==='file'&&!t.muted&&t.visible!==false).flatMap(t=>(t.items||[]).filter(i=>i.type==='file').map(item=>({track:t,item})));
-  const media=new Map();
+  const media=new Map(),mediaBlocked=new Set();
   mediaItems.forEach(({item})=>{
    const asset=(timeline.assets||[]).find(a=>a.id===item.assetId),src=asset?.data||asset?.url||item.source||item.url;
    if(!src)return;
@@ -80,14 +80,14 @@ const runtime={
     if(Math.abs((el.currentTime||0)-time)>(shouldPlay?.22:.015)){try{el.currentTime=time}catch(e){}}
     el.playbackRate=Math.max(.1,Math.min(4,Number(item.playbackRate)||1));
     if(kind==='audio'){el.volume=Math.max(0,Math.min(1,Number(item.volume??1)));el.muted=!!item.muted;}
-    if(shouldPlay&&el.paused){const p=el.play();if(p?.catch)p.catch(error=>canvas.dispatchEvent(new CustomEvent('fd:character-media-error',{detail:{clipId:item.id,message:String(error?.message||error)}})));}
+    if(shouldPlay&&el.paused&&!mediaBlocked.has(item.id)){const p=el.play();if(p?.catch)p.catch(error=>{mediaBlocked.add(item.id);canvas.dispatchEvent(new CustomEvent('fd:character-media-error',{detail:{clipId:item.id,message:String(error?.message||error)}}));});}
     else if(!shouldPlay&&!el.paused)el.pause();
    });
   };
   const render=()=>{
    ctx.__fdCharacterRender=render;ctx.clearRect(0,0,canvas.width,canvas.height);draw(ctx,c);
    media.forEach(({el,kind,item})=>{
-    if(kind!=='video'||el.paused||el.readyState<2||frame<Number(item.start||0)||frame>=Number(item.start||0)+Math.max(1,Number(item.duration)||1))return;
+    if(kind!=='video'||el.readyState<2||frame<Number(item.start||0)||frame>=Number(item.start||0)+Math.max(1,Number(item.duration)||1))return;
     const x=Number(item.x)||0,y=Number(item.y)||0,wid=Number(item.w)||canvas.width,hei=Number(item.h)||canvas.height;
     ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,Number(item.opacity??1)));
     if(item.fit==='contain'||item.fit==='cover'){
@@ -124,12 +124,12 @@ const runtime={
   apply(0);render();
   return{
    render,
-   play(){if(!playing&&!destroyed){playing=true;last=0;syncMedia(frame,true);raf=requestAnimationFrame(tick);}},
+   play(){if(!playing&&!destroyed){mediaBlocked.clear();playing=true;last=0;syncMedia(frame,true);raf=requestAnimationFrame(tick);}},
    pause(){playing=false;if(raf)cancelAnimationFrame(raf);raf=0;syncMedia(frame,false);},
    seek(f){frame=Math.max(0,Math.min(Number(timeline.duration)||240,Number(f)||0));apply(frame);render();},
    getFrame(){return frame;},
    getMediaState(){return [...media].map(([id,m])=>({id,kind:m.kind,currentTime:m.el.currentTime||0,paused:m.el.paused,readyState:m.el.readyState}));},
-   destroy(){playing=false;destroyed=true;if(raf)cancelAnimationFrame(raf);raf=0;media.forEach(({el})=>{el.pause();el.removeAttribute('src');el.load();});media.clear();}
+   destroy(){playing=false;destroyed=true;if(raf)cancelAnimationFrame(raf);raf=0;mediaBlocked.clear();media.forEach(({el})=>{el.pause();el.removeAttribute('src');el.load();});media.clear();}
   };
  }
 };
