@@ -651,7 +651,7 @@ function setupWorkspaceManager(overlay){
  const KEY='fdcs-responsive-layout-v2';
  const style=document.createElement('style');style.id='fdcs-responsive-layout-style';style.textContent=`
  /* Workspace layout engine v4 */
- #fdcs-overlay{--fdcs-left:250px;--fdcs-right:280px;--fdcs-timeline:34vh;--fdcs-props:42fr;--fdcs-tools:34fr;--fdcs-rig:50fr;height:100vh;height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+ #fdcs-overlay{--fdcs-left:250px;--fdcs-right:280px;--fdcs-timeline:34vh;--fdcs-props:42%;--fdcs-tools:34%;--fdcs-rig:50%;height:100vh;height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
  #fdcs-overlay>.fdcs-top,#fdcs-overlay>.fdcs-quickbar,#fdcs-overlay>.fdcs-statusbar{flex:0 0 auto}
  #fdcs-overlay .fdcs-main{direction:ltr;display:grid;grid-template-columns:minmax(190px,min(var(--fdcs-left),360px)) 8px minmax(360px,1fr) 8px minmax(190px,min(var(--fdcs-right),360px));grid-template-rows:minmax(0,1fr);gap:0;padding:8px 10px 4px;min-height:0;height:auto;max-height:none;flex:1 1 0;overflow:hidden;align-items:stretch}
  #fdcs-overlay .fdcs-left,#fdcs-overlay .fdcs-right{direction:rtl;display:grid;min-width:0;min-height:0;width:100%;max-width:none;height:100%;overflow:hidden;gap:0;resize:none;background:transparent;border:0;padding:0;align-content:stretch}
@@ -726,10 +726,10 @@ function setupWorkspaceManager(overlay){
  el.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const d=e.shiftKey?30:10;onMove({dx:e.key==='ArrowRight'?d:e.key==='ArrowLeft'?-d:0,dy:e.key==='ArrowDown'?d:e.key==='ArrowUp'?-d:0,start:{left:layout.left,right:layout.right,timeline:layout.timeline,props:layout.props,tools:layout.tools,rig:layout.rig,rect:main.getBoundingClientRect()}});persist()});}
  drag(colL,'x',({dx,start})=>{const w=overlay.clientWidth||window.innerWidth,compact=w<=1050,minCenter=compact?300:360,cap=compact?260:360,max=Math.max(190,Math.min(cap,Math.floor((w-36-minCenter)/2)));layout.left=clamp(start.left+dx,190,max);applyLayout(layout)});
  drag(colR,'x',({dx,start})=>{const w=overlay.clientWidth||window.innerWidth,compact=w<=1050,minCenter=compact?300:360,cap=compact?260:360,max=Math.max(190,Math.min(cap,Math.floor((w-36-minCenter)/2)));layout.right=clamp(start.right-dx,190,max);applyLayout(layout)});
- drag(row,'y',({dy,start})=>{layout.timeline=clamp(start.timeline-dy,300,Math.max(420,window.innerHeight*1.25));applyLayout(layout)});
- drag(innerLeft,'y',({dy,start})=>{const h=Math.max(260,left.clientHeight);layout.props=clamp(start.props+dy/h*100,20,75);applyLayout(layout)});
- drag(innerR1,'y',({dy,start})=>{const h=Math.max(300,right.clientHeight);layout.tools=clamp(start.tools+dy/h*100,18,65);applyLayout(layout)});
- drag(innerR2,'y',({dy,start})=>{const h=Math.max(300,right.clientHeight);layout.rig=clamp((start.rig||50)+dy/h*100,20,78);applyLayout(layout)});
+ drag(row,'y',({dy,start})=>{layout.timeline=clamp(start.timeline-dy,260,Math.max(300,window.innerHeight*.48));applyLayout(layout)});
+ drag(innerLeft,'y',({dy,start})=>{const h=Math.max(260,left.clientHeight);layout.props=clamp(start.props+dy/h*100,25,75);applyLayout(layout)});
+ drag(innerR1,'y',({dy,start})=>{const h=Math.max(300,right.clientHeight);layout.tools=clamp(start.tools+dy/h*100,20,65);applyLayout(layout)});
+ drag(innerR2,'y',({dy,start})=>{const h=Math.max(300,right.clientHeight);layout.rig=clamp((start.rig||50)+dy/h*100,20,70);applyLayout(layout)});
  const presets={design:{left:250,right:280,timeline:Math.round(window.innerHeight*.34),props:42,tools:34,rig:50},rigging:{left:240,right:320,timeline:Math.round(window.innerHeight*.30),props:35,tools:25,rig:58},animation:{left:220,right:250,timeline:Math.round(window.innerHeight*.42),props:35,tools:38,rig:48},scripting:{left:300,right:230,timeline:Math.round(window.innerHeight*.30),props:32,tools:40,rig:48},custom:null};
  function applyPreset(name){if(name==='custom'){layout=Object.assign({},read(),layout);applyLayout(layout);return}if(presets[name]){layout={...presets[name]};applyLayout(layout);persist()}}
  window.addEventListener('resize',()=>applyLayout(layout));
