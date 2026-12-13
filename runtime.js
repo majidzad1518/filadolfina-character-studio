@@ -61,9 +61,9 @@ const runtime={
   mediaItems.forEach(({item})=>{
    const asset=(timeline.assets||[]).find(a=>a.id===item.assetId),src=asset?.data||asset?.url||item.source||item.url;
    if(!src)return;
-   const kind=String(item.mime||asset?.mime||'').startsWith('video/')?'video':String(item.mime||asset?.mime||'').startsWith('audio/')?'audio':null;
+   const mime=String(item.mime||asset?.mime||''),kind=mime.startsWith('video/')?'video':mime.startsWith('image/')?'image':mime.startsWith('audio/')?'audio':null;
    if(!kind)return;
-   const el=document.createElement(kind);el.preload='auto';el.playsInline=true;el.src=src;
+   const el=kind==='image'?new Image():document.createElement(kind);if(kind!=='image'){el.preload='auto';el.playsInline=true;}el.src=src;
    if(kind==='audio'){el.controls=false;el.style.display='none';}
    el.addEventListener('error',()=>canvas.dispatchEvent(new CustomEvent('fd:character-media-error',{detail:{clipId:item.id,message:'رسانه بارگذاری نشد'}})));
    media.set(item.id,{el,kind,item});
@@ -74,7 +74,8 @@ const runtime={
   const syncMedia=(f,shouldPlay)=>{
    media.forEach(({el,item,kind})=>{
     const start=Math.max(0,Number(item.start)||0),end=start+Math.max(1,Number(item.duration)||1),active=f>=start&&f<end;
-    if(!active){if(!el.paused)el.pause();return;}
+    if(!active){if(kind!=='image'&&!el.paused)el.pause();return;}
+    if(kind==='image')return;
     const target=mediaTime(item,f),duration=Number.isFinite(el.duration)?el.duration:Infinity,limit=Number.isFinite(Number(item.sourceOut))?Number(item.sourceOut):duration;
     const time=Math.max(0,Math.min(target,Math.max(0,Math.min(duration,limit)-.015)));
     if(Math.abs((el.currentTime||0)-time)>(shouldPlay?.22:.015)){try{el.currentTime=time}catch(e){}}
@@ -87,11 +88,11 @@ const runtime={
   const render=()=>{
    ctx.__fdCharacterRender=render;ctx.clearRect(0,0,canvas.width,canvas.height);draw(ctx,c);
    media.forEach(({el,kind,item})=>{
-    if(kind!=='video'||el.readyState<2||frame<Number(item.start||0)||frame>=Number(item.start||0)+Math.max(1,Number(item.duration)||1))return;
-    const x=Number(item.x)||0,y=Number(item.y)||0,wid=Number(item.w)||canvas.width,hei=Number(item.h)||canvas.height;
+    if(!((kind==='image'&&el.complete&&el.naturalWidth)||(kind==='video'&&el.readyState>=2))||frame<Number(item.start||0)||frame>=Number(item.start||0)+Math.max(1,Number(item.duration)||1))return;
+    const x=Number(item.x)||0,y=Number(item.y)||0,wid=Number(item.w)||canvas.width,hei=Number(item.h)||canvas.height,iw=kind==='image'?el.naturalWidth:el.videoWidth,ih=kind==='image'?el.naturalHeight:el.videoHeight;
     ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,Number(item.opacity??1)));
     if(item.fit==='contain'||item.fit==='cover'){
-     const sx=wid/el.videoWidth,sy=hei/el.videoHeight,scale=item.fit==='cover'?Math.max(sx,sy):Math.min(sx,sy),dw=el.videoWidth*scale,dh=el.videoHeight*scale;
+     const sx=wid/iw,sy=hei/ih,scale=item.fit==='cover'?Math.max(sx,sy):Math.min(sx,sy),dw=iw*scale,dh=ih*scale;
      ctx.beginPath();ctx.rect(x,y,wid,hei);ctx.clip();ctx.drawImage(el,x+(wid-dw)/2,y+(hei-dh)/2,dw,dh);
     }else ctx.drawImage(el,x,y,wid,hei);
     ctx.restore();
