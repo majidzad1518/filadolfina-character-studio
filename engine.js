@@ -16,6 +16,36 @@ function autoWeights(c,layerId,maxInfluences=4){const l=(c.layers||[]).find(x=>x
 function paintWeights(c,layerId,boneId,point,radius=40,strength=.35,mode='add'){const l=(c.layers||[]).find(x=>x.id===layerId),boneExists=(c.bones||[]).some(b=>b.id===boneId);if(!l?.mesh?.vertices||!boneExists)return{ok:false,changed:0};radius=clamp(Number(radius)||40,1,500);strength=clamp(Number(strength)||0,0,1);const touched=[],display=deformLayerVertices(c,l);l.mesh.vertices.forEach((v,i)=>{const at=display[i]||v,d=Math.hypot(at.x-point.x,at.y-point.y);if(d>radius)return;const falloff=Math.pow(1-d/radius,2),amount=strength*falloff;if(amount<=0)return;v.weights=normalizeWeights(v.weights,boneMap(c));let current=v.weights.find(x=>x.boneId===boneId)?.weight||0;let next=current;if(mode==='replace')next=amount+(1-amount)*current;else if(mode==='subtract')next=current*(1-amount);else if(mode==='smooth')next=current;else next=current+(1-current)*amount;const rest=v.weights.filter(x=>x.boneId!==boneId),restSum=rest.reduce((a,x)=>a+x.weight,0);v.weights=restSum>0?rest.map(x=>({boneId:x.boneId,weight:x.weight*(1-next)/restSum})):[];if(next>0)v.weights.push({boneId,weight:restSum>0?next:1});touched.push(i);});if(mode==='smooth'&&touched.length){const tris=l.mesh.triangles||[],adj=Array.from({length:l.mesh.vertices.length},()=>new Set());tris.forEach(t=>{for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){adj[t[i]]?.add(t[j]);adj[t[j]]?.add(t[i])}});const old=l.mesh.vertices.map(v=>v.weights.find(x=>x.boneId===boneId)?.weight||0);touched.forEach(i=>{const ns=[...adj[i]];if(!ns.length)return;const avg=ns.reduce((a,j)=>a+old[j],0)/ns.length,v=l.mesh.vertices[i],entry=v.weights.find(x=>x.boneId===boneId);if(entry)entry.weight=(old[i]*(1-strength)+avg*strength);else if(avg*strength>.001)v.weights.push({boneId,weight:avg*strength});normalizeVertexWeights(v,boneMap(c));});}else l.mesh.vertices.forEach(v=>normalizeVertexWeights(v,boneMap(c)));return{ok:true,changed:touched.length};}
 function smoothWeights(c,layerId,iterations=1){const l=(c.layers||[]).find(x=>x.id===layerId);if(!l?.mesh?.vertices)return false;const verts=l.mesh.vertices,tris=l.mesh.triangles||[],adj=Array.from({length:verts.length},()=>new Set());tris.forEach(t=>{for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){adj[t[i]]?.add(t[j]);adj[t[j]]?.add(t[i])}});for(let n=0;n<clamp(iterations,1,12);n++){const before=verts.map(v=>normalizeWeights(v.weights,boneMap(c)));verts.forEach((v,i)=>{const ns=[...adj[i]];if(!ns.length)return;const totals=new Map();ns.forEach(j=>before[j].forEach(w=>totals.set(w.boneId,(totals.get(w.boneId)||0)+w.weight/ns.length)));const own=new Map(before[i].map(w=>[w.boneId,w.weight*.5]));totals.forEach((w,id)=>own.set(id,(own.get(id)||0)+w*.5));v.weights=[...own].map(([boneId,weight])=>({boneId,weight}));normalizeVertexWeights(v,boneMap(c));});}return true;}
 function bindPose(c){(c.bones||[]).forEach(b=>{const p=world(c,b);b.bindPose={x:p.x,y:p.y,angle:p.angle}});return{bones:(c.bones||[]).length};}
+
+function normalizeMeshWeights(c,layerId,maxInfluences=4){
+ const l=(c.layers||[]).find(x=>x&&x.id===layerId);
+ if(!l?.mesh||!Array.isArray(l.mesh.vertices))return{ok:false,reason:'missing-mesh',changed:0};
+ const bones=boneMap(c),limit=clamp(Math.floor(Number(maxInfluences)||4),1,8);let changed=0,unweighted=0;
+ l.mesh.vertices.forEach(v=>{
+  if(!v||!Number.isFinite(Number(v.x))||!Number.isFinite(Number(v.y)))return;
+  const before=JSON.stringify(v.weights||[]),valid=normalizeWeights(v.weights,bones).sort((a,b)=>b.weight-a.weight).slice(0,limit);
+  const sum=valid.reduce((n,x)=>n+x.weight,0);
+  v.weights=sum?valid.map(x=>({boneId:x.boneId,weight:x.weight/sum})):[];
+  if(!v.weights.length)unweighted++;
+  if(JSON.stringify(v.weights)!==before)changed++;
+ });
+ return{ok:true,changed,unweighted,vertices:l.mesh.vertices.length,maxInfluences:limit};
+}
+function analyzeMeshWeights(c,layerId){
+ const l=(c.layers||[]).find(x=>x&&x.id===layerId);
+ if(!l?.mesh||!Array.isArray(l.mesh.vertices))return{ok:false,reason:'missing-mesh'};
+ const bones=boneMap(c),vertices=l.mesh.vertices,counts=new Map();let weighted=0,unweighted=0,invalid=0,min=Infinity,max=0,totalInfluences=0,normalizationErrors=0;
+ vertices.forEach(v=>{
+  const raw=Array.isArray(v?.weights)?v.weights:[],valid=normalizeWeights(raw,bones);
+  if(!raw.length){unweighted++;return;}
+  if(!valid.length){invalid++;return;}
+  weighted++;totalInfluences+=valid.length;valid.forEach(x=>counts.set(x.boneId,(counts.get(x.boneId)||0)+1));
+  const sum=raw.reduce((s,x)=>s+(Number.isFinite(Number(x?.weight))?Number(x.weight):0),0);
+  if(Math.abs(sum-1)>.01)normalizationErrors++;
+  min=Math.min(min,valid.length);max=Math.max(max,valid.length);
+ });
+ return{ok:true,vertices:vertices.length,weighted,unweighted,invalid,normalizationErrors,averageInfluences:weighted?Number((totalInfluences/weighted).toFixed(2)):0,minInfluences:weighted?min:0,maxInfluences:max,boneCoverage:[...counts].map(([boneId,vertices])=>({boneId,vertices})).sort((a,b)=>b.vertices-a.vertices)};
+}
 function validateMesh(c,layerId){
  const l=(c.layers||[]).find(x=>x&&x.id===layerId),issues=[];
  if(!l?.mesh)return{valid:false,issues:[{code:'missing-mesh',message:'مش برای لایه ساخته نشده است'}]};
@@ -64,5 +94,5 @@ function validateProject(c){
  return{valid:!issues.some(x=>x.severity==='error'),issues,summary:{layers:(c.layers||[]).length,bones:(c.bones||[]).length,animations:(c.animations||[]).length,frames:(c.animations||[]).reduce((n,a)=>n+(a.frames||[]).length,0),meshes:(c.layers||[]).filter(l=>l?.mesh).length,timelineTracks:timeline.summary.tracks,timelineClips:timeline.summary.clips}};
 }
 function validateRig(c){const issues=[],bones=c.bones||[],layers=c.layers||[],ids=new Set();bones.forEach((b,i)=>{if(!b){issues.push({severity:'error',code:'invalid-bone',message:`استخوان شماره ${i+1} خالی است`});return;}if(!b.id)issues.push({severity:'error',code:'bone-id',message:`استخوان شماره ${i+1} شناسه ندارد`});else if(ids.has(b.id))issues.push({severity:'error',code:'duplicate-bone',message:`شناسه استخوان تکراری است: ${b.id}`});ids.add(b.id);if(b.parentId&&!bones.some(x=>x.id===b.parentId))issues.push({severity:'error',code:'missing-parent',message:`والد استخوان «${b.name}» پیدا نشد`});if(!Number.isFinite(Number(b.x))||!Number.isFinite(Number(b.y)))issues.push({severity:'error',code:'bone-position',message:`مختصات استخوان «${b.name}» معتبر نیست`});if(Number(b.limitMin)>Number(b.limitMax))issues.push({severity:'error',code:'limits',message:`محدوده حرکتی استخوان «${b.name}» وارونه است`});});bones.filter(Boolean).forEach(b=>{const seen=new Set();let cur=b;while(cur){if(seen.has(cur.id)){issues.push({severity:'error',code:'cycle',message:`چرخه در زنجیره استخوان «${b.name}» شناسایی شد`});break;}seen.add(cur.id);cur=bones.find(x=>x.id===cur.parentId)||null;}});layers.forEach(l=>{if(l.boneId&&!ids.has(l.boneId))issues.push({severity:'warning',code:'orphan-layer',message:`لایه «${l.name}» به استخوان ناموجود متصل است`});if(l.kind==='folder'&&l.boneId)issues.push({severity:'warning',code:'folder-binding',message:`فولدر «${l.name}» اتصال مستقیم به استخوان دارد؛ اتصال اجزای داخل فولدر را بررسی کنید`});});if(bones.length&&!bones.some(b=>!b.parentId))issues.push({severity:'warning',code:'no-root',message:'استخوان ریشه مشخصی وجود ندارد'});if(!bones.length)issues.push({severity:'warning',code:'empty-rig',message:'اسکلت هنوز استخوانی ندارد'});return{valid:!issues.some(x=>x.severity==='error'),issues,summary:{bones:bones.length,boundLayers:layers.filter(l=>l.boneId&&ids.has(l.boneId)).length,unboundLayers:layers.filter(l=>l.kind!=='folder'&&!l.boneId).length}};}
-w.FDCharacterEngine={version:'1.7.0',chain,world,solveIK,deformVertices,deformLayerVertices,meshSourceVertices,evaluate,ease,transition,normalizeWeights,validateRig,validateTimeline,validateProject,autoWeights,paintWeights,smoothWeights,bindPose,validateMesh,normalizeVertexWeights};
+w.FDCharacterEngine={version:'1.7.0',chain,world,solveIK,deformVertices,deformLayerVertices,meshSourceVertices,evaluate,ease,transition,normalizeWeights,validateRig,validateTimeline,validateProject,autoWeights,paintWeights,smoothWeights,bindPose,validateMesh,normalizeVertexWeights,normalizeMeshWeights,analyzeMeshWeights};
 })(window);
