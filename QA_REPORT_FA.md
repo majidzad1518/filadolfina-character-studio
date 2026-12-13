@@ -8,8 +8,10 @@
 - زمان‌بندی Runtime از FPS اصلی Timeline پیروی می‌کند تا همگامی رسانه و Keyframe حفظ شود.
 
 ### بررسی‌های ایستا
-- JavaScript parse برای workspace.js و runtime.js: موفق.
-- تست واقعی پخش رسانه، سیاست autoplay مرورگر، همگام‌سازی چند فایل و عملکرد در WordPress/IIS هنوز انجام نشده است.
+- JavaScript parse برای هر هفت فایل JavaScript افزونه (workspace، runtime، settings، code-bridge، engine، tool-engine و module): موفق.
+- JSON parse برای manifest و بررسی وجود تمام فایل‌های parts: موفق.
+- آزمون ایزوله Runtime با MediaElement ساختگی: ایجاد عنصر صوتی، Seek به 2.5 ثانیه در فریم 24 با FPS=24 و Source In=2، اعمال Volume=0.7، Play/Pause و Destroy: موفق.
+- آزمون واقعی پخش رسانه در مرورگر، سیاست autoplay، همگام‌سازی چند فایل واقعی و عملکرد در WordPress/IIS هنوز انجام نشده است.
 - محدودیت حجم localStorage برای رسانه‌های بزرگ پابرجاست؛ ذخیره‌سازی Blob/IndexedDB و مدیریت رسانه‌های حجیم در گام بعدی بررسی می‌شود.
 
 
