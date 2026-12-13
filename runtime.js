@@ -56,6 +56,7 @@ const runtime={
   const animationTrack=tracks.find(t=>t.type==='animation'&&!t.muted&&t.visible!==false&&t.sourceAnimation);
   const animName=animationTrack?.sourceAnimation||animation;
   const anim=(c.animations||[]).find(a=>a.name===animName)||c.animations?.find(a=>a.name===animation)||c.animations?.[0];
+  let frame=0,raf=0,last=0,playing=false,destroyed=false;
   const mediaItems=tracks.filter(t=>t.type==='file'&&!t.muted&&t.visible!==false).flatMap(t=>(t.items||[]).filter(i=>i.type==='file').map(item=>({track:t,item})));
   const media=new Map(),mediaBlocked=new Set();
   mediaItems.forEach(({item})=>{
@@ -63,12 +64,11 @@ const runtime={
    if(!src)return;
    const mime=String(item.mime||asset?.mime||''),kind=mime.startsWith('video/')?'video':mime.startsWith('image/')?'image':mime.startsWith('audio/')?'audio':null;
    if(!kind)return;
-   const el=kind==='image'?new Image():document.createElement(kind);if(kind!=='image'){el.preload='auto';el.playsInline=true;}else el.addEventListener('load',()=>{if(!destroyed)render()});el.src=src;
+   const el=kind==='image'?new Image():document.createElement(kind);if(kind!=='image'){el.preload='auto';el.playsInline=true;}else el.addEventListener('load',()=>queueMicrotask(()=>{if(!destroyed)render()}));el.src=src;
    if(kind==='audio'){el.controls=false;el.style.display='none';}
    el.addEventListener('error',()=>canvas.dispatchEvent(new CustomEvent('fd:character-media-error',{detail:{clipId:item.id,message:'رسانه بارگذاری نشد'}})));
    media.set(item.id,{el,kind,item});
   });
-  let frame=0,raf=0,last=0,playing=false,destroyed=false;
   const baselineVisibility=Object.fromEntries((base.layers||[]).map(l=>[l.id,l.visible!==false]));
   const mediaTime=(item,f)=>Math.max(0,Number(item.sourceIn)||0)+Math.max(0,f-Number(item.start||0))/fps*Math.max(.1,Math.min(4,Number(item.playbackRate)||1));
   const syncMedia=(f,shouldPlay)=>{
