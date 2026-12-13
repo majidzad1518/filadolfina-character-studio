@@ -632,10 +632,10 @@ function setupWorkspaceManager(overlay){
  const panels={tools,rigging:rig,layers,properties:props,code,canvas:stage,timeline};
  const KEY='fdcs-responsive-layout-v2';
  const style=document.createElement('style');style.id='fdcs-responsive-layout-style';style.textContent=`
- #fdcs-overlay{--fdcs-left:260px;--fdcs-right:260px;--fdcs-timeline:300px;--fdcs-props:42%;--fdcs-tools:34%;--fdcs-rig:50%}
- #fdcs-overlay .fdcs-main{grid-template-columns:minmax(150px,var(--fdcs-left)) 8px minmax(260px,1fr) 8px minmax(165px,var(--fdcs-right));gap:0;direction:ltr;}
+ #fdcs-overlay{--fdcs-left:200px;--fdcs-right:200px;--fdcs-timeline:300px;--fdcs-props:42%;--fdcs-tools:34%;--fdcs-rig:50%}
+ #fdcs-overlay .fdcs-main{grid-template-columns:minmax(150px,min(var(--fdcs-left),200px)) 8px minmax(260px,1fr) 8px minmax(150px,min(var(--fdcs-right),200px));gap:0;direction:ltr;}
  
- #fdcs-overlay .fdcs-left,#fdcs-overlay .fdcs-right{direction:rtl;min-width:0;max-width:none;min-height:0;height:100%;overflow:auto}
+ #fdcs-overlay .fdcs-left,#fdcs-overlay .fdcs-right{direction:rtl;min-width:0;width:100%;max-width:200px;min-height:0;height:100%;overflow:auto;box-sizing:border-box}
  #fdcs-overlay .fdcs-left>.fdcs-panel,#fdcs-overlay .fdcs-right>.fdcs-panel{min-height:0;flex:1 1 0}
  #fdcs-overlay .fdcs-properties-card{flex:0 0 var(--fdcs-props)!important}
  #fdcs-overlay .fdcs-code-panel{flex:1 1 0!important;min-height:90px}
@@ -654,7 +654,7 @@ function setupWorkspaceManager(overlay){
  #fdcs-overlay.fdcs-resizing,#fdcs-overlay.fdcs-resizing *{cursor:col-resize!important;user-select:none!important}
  #fdcs-overlay.fdcs-resizing.row-resize,#fdcs-overlay.fdcs-resizing.row-resize *{cursor:row-resize!important}
  @media(max-width:1050px){#fdcs-overlay .fdcs-main{grid-template-columns:minmax(145px,var(--fdcs-left)) 8px minmax(260px,1fr) 8px minmax(155px,var(--fdcs-right))}}
- @media(max-width:800px){#fdcs-overlay .fdcs-main{display:flex;flex-direction:column;overflow:visible;flex:none;height:auto;min-height:0;gap:7px}#fdcs-overlay .fdcs-stage{order:0;min-height: min(58vh,520px);width:100%}#fdcs-overlay .fdcs-left{order:1;width:100%;min-height:300px;max-height:none}#fdcs-overlay .fdcs-right{order:2;width:100%;min-height:440px;max-height:none}#fdcs-overlay .fdcs-splitter.horizontal{display:none}#fdcs-overlay .fdcs-splitter.vertical{display:block}#fdcs-overlay .fdcs-timeline{height:max(300px,var(--fdcs-timeline))!important;max-height:none;margin-top:4px}#fdcs-overlay .fdcs-left>.fdcs-panel,#fdcs-overlay .fdcs-right>.fdcs-panel{min-height:120px}}
+ @media(max-width:800px){#fdcs-overlay .fdcs-main{display:flex;flex-direction:column;overflow:visible;flex:none;height:auto;min-height:0;gap:7px}#fdcs-overlay .fdcs-stage{order:0;min-height: min(58vh,520px);width:100%}#fdcs-overlay .fdcs-left{order:1;width:min(100%,200px);max-width:200px;min-height:300px;max-height:none;align-self:start}#fdcs-overlay .fdcs-right{order:2;width:min(100%,200px);max-width:200px;min-height:440px;max-height:none;align-self:start}#fdcs-overlay .fdcs-splitter.horizontal{display:none}#fdcs-overlay .fdcs-splitter.vertical{display:block}#fdcs-overlay .fdcs-timeline{height:max(300px,var(--fdcs-timeline))!important;max-height:none;margin-top:4px}#fdcs-overlay .fdcs-left>.fdcs-panel,#fdcs-overlay .fdcs-right>.fdcs-panel{min-height:120px}}
  @media(max-width:520px){#fdcs-overlay .fdcs-top{gap:4px;padding:6px}#fdcs-overlay .fdcs-menu{overflow-x:auto;white-space:nowrap}#fdcs-overlay .fdcs-quickbar{overflow-x:auto;white-space:nowrap}#fdcs-overlay .fdcs-stage{min-height:360px}#fdcs-overlay .fdcs-timeline-head{overflow-x:auto;white-space:nowrap}#fdcs-overlay .fdcs-tl-toolbar{overflow-x:auto;white-space:nowrap}#fdcs-overlay .fdcs-tl-inspector{overflow-x:auto;white-space:nowrap}}
  `;overlay.append(style);
  const makeSplitter=(cls,label)=>{const el=document.createElement('div');el.className='fdcs-splitter '+cls;el.setAttribute('role','separator');el.setAttribute('aria-label',label);el.setAttribute('tabindex','0');return el};
@@ -667,8 +667,8 @@ function setupWorkspaceManager(overlay){
  const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}};
  const saved=(()=>{try{return JSON.parse(localStorage.getItem(LAYOUT_KEY)||'{}')}catch(e){return {}}})();
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
- function applyLayout(o){const w=overlay.clientWidth||window.innerWidth;const minCenter=w<1050?220:280;const maxSide=Math.max(180,Math.floor((w-minCenter-80)/2));
-  const l=clamp(Number(o.left)||260,150,Math.min(460,maxSide)),r=clamp(Number(o.right)||260,155,Math.min(480,maxSide));
+ function applyLayout(o){const w=overlay.clientWidth||window.innerWidth;const minCenter=w<1050?220:280;const maxSide=Math.min(200,Math.max(150,Math.floor((w-280-80)/2)));
+  const l=clamp(Number(o.left)||200,150,maxSide),r=clamp(Number(o.right)||200,150,maxSide);
   overlay.style.setProperty('--fdcs-left',l+'px');overlay.style.setProperty('--fdcs-right',r+'px');
   overlay.style.setProperty('--fdcs-timeline',clamp(Number(o.timeline)||420,300,Math.max(420,window.innerHeight*1.25))+'px');
   overlay.style.setProperty('--fdcs-props',clamp(Number(o.props)||42,20,75)+'%');overlay.style.setProperty('--fdcs-tools',clamp(Number(o.tools)||34,18,65)+'%');overlay.style.setProperty('--fdcs-rig',clamp(Number(o.rig)||50,20,78)+'%');
@@ -680,14 +680,15 @@ function setupWorkspaceManager(overlay){
  const up=e=>{if(!start||(e?.pointerId!==undefined&&pointerId!==null&&e.pointerId!==pointerId))return;start=null;pointerId=null;el.classList.remove('is-dragging');overlay.classList.remove('fdcs-resizing','row-resize');persist();};
  el.addEventListener('pointerdown',down);window.addEventListener('pointermove',move,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
  el.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const d=e.shiftKey?30:10;onMove({dx:e.key==='ArrowRight'?d:e.key==='ArrowLeft'?-d:0,dy:e.key==='ArrowDown'?d:e.key==='ArrowUp'?-d:0,start:{left:layout.left,right:layout.right,timeline:layout.timeline,props:layout.props,tools:layout.tools,rig:layout.rig,rect:main.getBoundingClientRect()}});persist()});}
- drag(colL,'x',({dx,start})=>{layout.left=clamp(start.left+dx,150,Math.min(460,(overlay.clientWidth||innerWidth)-420));applyLayout(layout)});
- drag(colR,'x',({dx,start})=>{layout.right=clamp(start.right-dx,155,Math.min(480,(overlay.clientWidth||innerWidth)-420));applyLayout(layout)});
+ drag(colL,'x',({dx,start})=>{layout.left=clamp(start.left+dx,150,200);applyLayout(layout)});
+ drag(colR,'x',({dx,start})=>{layout.right=clamp(start.right-dx,150,200);applyLayout(layout)});
  drag(row,'y',({dy,start})=>{layout.timeline=clamp(start.timeline-dy,300,Math.max(420,window.innerHeight*1.25));applyLayout(layout)});
  drag(innerLeft,'y',({dy,start})=>{const h=Math.max(260,left.clientHeight);layout.props=clamp(start.props+dy/h*100,20,75);applyLayout(layout)});
  drag(innerR1,'y',({dy,start})=>{const h=Math.max(300,right.clientHeight);layout.tools=clamp(start.tools+dy/h*100,18,65);applyLayout(layout)});
  drag(innerR2,'y',({dy,start})=>{const h=Math.max(300,right.clientHeight);layout.rig=clamp((start.rig||50)+dy/h*100,20,78);applyLayout(layout)});
  const presets={design:{left:260,right:260,timeline:420,props:42,tools:34,rig:50},rigging:{left:230,right:330,timeline:260,props:35,tools:25,rig:58},animation:{left:210,right:230,timeline:480,props:35,tools:38,rig:48},scripting:{left:340,right:210,timeline:280,props:32,tools:40,rig:48},custom:null};
  function applyPreset(name){if(name==='custom'){layout=Object.assign({},read(),layout);applyLayout(layout);return}if(presets[name]){layout={...presets[name]};applyLayout(layout);persist()}}
+ window.addEventListener('resize',()=>applyLayout(layout));
  $('workspace-preset').value='design';if(saved.left||saved.right||saved.timeline){layout={...layout,...saved};applyLayout(layout);$('workspace-preset').value='custom'}else applyPreset('design');
  $('workspace-preset').onchange=e=>applyPreset(e.target.value);
  $('workspace-manage').onclick=()=>{let pop=overlay.querySelector('.fdcs-workspace-pop');if(pop){pop.remove();return}pop=document.createElement('div');pop.className='fdcs-workspace-pop';pop.innerHTML='<b style="grid-column:1/-1">مدیریت اندازه و چیدمان پنل‌ها</b><span style="grid-column:1/-1;color:#9eb0c8;font-size:11px">پنل‌ها همیشه قابل مشاهده‌اند؛ برای تغییر اندازه از دستگیره‌های بین ستون‌ها استفاده کنید.</span><button data-action="save">ذخیره چیدمان</button><button data-action="reset">بازنشانی اندازه‌ها</button>';overlay.append(pop);
