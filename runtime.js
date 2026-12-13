@@ -64,7 +64,7 @@ const runtime={
    if(!src)return;
    const mime=String(item.mime||asset?.mime||''),kind=mime.startsWith('video/')?'video':mime.startsWith('image/')?'image':mime.startsWith('audio/')?'audio':null;
    if(!kind)return;
-   const el=kind==='image'?new Image():document.createElement(kind);if(kind!=='image'){el.preload='auto';el.playsInline=true;}else el.addEventListener('load',()=>queueMicrotask(()=>{if(!destroyed)render()}));el.src=src;
+   const el=kind==='image'?new Image():document.createElement(kind);if(kind!=='image'){el.preload='auto';el.playsInline=true;}else el.addEventListener('load',()=>Promise.resolve().then(()=>{if(!destroyed)render()}));el.src=src;
    if(kind==='audio'){el.controls=false;el.style.display='none';}
    el.addEventListener('error',()=>canvas.dispatchEvent(new CustomEvent('fd:character-media-error',{detail:{clipId:item.id,message:'رسانه بارگذاری نشد'}})));
    media.set(item.id,{el,kind,item});
