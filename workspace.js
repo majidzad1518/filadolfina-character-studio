@@ -539,7 +539,7 @@ function setupWorkspaceManager(overlay){
  const row=makeSplitter('vertical','تغییر ارتفاع تایم‌لاین');main.parentElement.insertBefore(row,timeline);
  const syncSplitters=()=>{colL.hidden=left.classList.contains('is-hidden')||stage.classList.contains('is-hidden');colR.hidden=right.classList.contains('is-hidden')||stage.classList.contains('is-hidden');innerLeft.hidden=props.classList.contains('is-hidden')||code.classList.contains('is-hidden');innerR1.hidden=tools.classList.contains('is-hidden')||rig.classList.contains('is-hidden');innerR2.hidden=rig.classList.contains('is-hidden')||layers.classList.contains('is-hidden');row.hidden=timeline.classList.contains('is-hidden')};
  const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}};
- const saved=(()=>{try{return JSON.parse(localStorage.getItem('fdcs-workspace-layout-v1')||'{}')}catch(e){return {}}})();
+ const saved=(()=>{try{return JSON.parse(localStorage.getItem(LAYOUT_KEY)||'{}')}catch(e){return {}}})();
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
  function applyLayout(o){const w=overlay.clientWidth||window.innerWidth;const minCenter=w<1050?220:280;const maxSide=Math.max(180,Math.floor((w-minCenter-80)/2));
   const l=clamp(Number(o.left)||260,150,Math.min(460,maxSide)),r=clamp(Number(o.right)||260,155,Math.min(480,maxSide));
@@ -548,7 +548,7 @@ function setupWorkspaceManager(overlay){
   overlay.style.setProperty('--fdcs-props',clamp(Number(o.props)||42,20,75)+'%');overlay.style.setProperty('--fdcs-tools',clamp(Number(o.tools)||34,18,65)+'%');overlay.style.setProperty('--fdcs-rig',clamp(Number(o.rig)||50,20,78)+'%');
  }
  let layout={left:saved.left||260,right:saved.right||260,timeline:saved.timeline||300,props:saved.props||42,tools:saved.tools||34,rig:saved.rig||50};applyLayout(layout);
- const persist=()=>{localStorage.setItem('fdcs-workspace-layout-v1',JSON.stringify(layout));$('workspace-preset').value='custom'};
+ const persist=()=>{localStorage.setItem(LAYOUT_KEY,JSON.stringify(layout));$('workspace-preset').value='custom'};
  function drag(el,axis,onMove){let start=null;const down=e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault();const rect=main.getBoundingClientRect();start={x:e.clientX,y:e.clientY,left:layout.left,right:layout.right,timeline:layout.timeline,props:layout.props,tools:layout.tools,rig:layout.rig,rect};el.classList.add('is-dragging');overlay.classList.add('fdcs-resizing');if(axis==='y')overlay.classList.add('row-resize');el.setPointerCapture?.(e.pointerId);};
  const move=e=>{if(!start)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;onMove({dx,dy,start,e});};
  const up=()=>{if(!start)return;start=null;el.classList.remove('is-dragging');overlay.classList.remove('fdcs-resizing','row-resize');persist();};
