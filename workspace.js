@@ -277,6 +277,8 @@ w.FDCharacterToolEngine?.subscribe?.(event=>{if(event.type==='register'||event.t
  return {main,left,right,stage,timeline,bar};
 }
 const professionalUI=buildProfessionalWorkspace();
+ // dev.15: restore the visible white design canvas without changing panel layout.
+ requestAnimationFrame(()=>{const stage=overlay.querySelector('.fdcs-stage'),surface=overlay.querySelector('#fdcs-canvas');if(!stage||!surface)return;stage.style.setProperty('display','flex','important');stage.style.setProperty('visibility','visible','important');stage.style.setProperty('min-height','420px','important');surface.style.setProperty('display','block','important');surface.style.setProperty('visibility','visible','important');surface.style.setProperty('opacity','1','important');surface.style.setProperty('width','min(640px, calc(100% - 24px))','important');surface.style.setProperty('height','auto','important');surface.style.setProperty('aspect-ratio','1 / 1','important');surface.style.setProperty('max-width','100%','important');surface.style.setProperty('max-height','100%','important');surface.style.setProperty('background-color','#ffffff','important');surface.style.setProperty('flex','0 0 auto','important');});
 function updateProfessionalStatus(){
  const put=(id,value)=>{const el=$(id);if(el)el.textContent=String(value)};
  if(!current)return;
