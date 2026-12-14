@@ -215,6 +215,41 @@
       });
     });
 
+    const presets = {
+      design: { left:250, right:270, timeline:32, props:42, tools:34, rig:50 },
+      rigging: { left:240, right:320, timeline:29, props:35, tools:25, rig:58 },
+      animation: { left:220, right:250, timeline:42, props:35, tools:38, rig:48 },
+      scripting: { left:300, right:230, timeline:29, props:32, tools:40, rig:48 }
+    };
+    const presetSelect = root.querySelector('#fdcs-workspace-preset');
+    const manageButton = root.querySelector('#fdcs-workspace-manage');
+    const applyPreset = name => {
+      if (!presets[name]) return;
+      state = { ...presets[name] };
+      apply(); save();
+      if (presetSelect) presetSelect.value = name;
+    };
+    if (presetSelect) {
+      presetSelect.addEventListener('change', () => applyPreset(presetSelect.value));
+      presetSelect.value = 'custom';
+    }
+    if (manageButton && !manageButton.dataset.wmBound) {
+      manageButton.dataset.wmBound = '1';
+      manageButton.addEventListener('click', () => {
+        let pop = root.querySelector('.fdcs-wm-layout-pop');
+        if (pop) { pop.remove(); return; }
+        pop = d.createElement('div');
+        pop.className = 'fdcs-wm-layout-pop';
+        pop.style.cssText = 'position:fixed;z-index:101000;top:58px;right:18px;display:grid;gap:8px;min-width:220px;padding:12px;background:#17263a;border:1px solid #405878;border-radius:10px;box-shadow:0 12px 40px #000b';
+        pop.innerHTML = '<strong>مدیریت چیدمان پنجره‌ها</strong><label>چیدمان آماده <select data-wm-preset><option value="design">طراحی</option><option value="rigging">ریگینگ</option><option value="animation">انیمیشن</option><option value="scripting">کدنویسی</option></select></label><div style="display:flex;gap:6px"><button type="button" data-wm-save>ذخیره</button><button type="button" data-wm-reset>بازنشانی</button><button type="button" data-wm-close>بستن</button></div>';
+        root.appendChild(pop);
+        const select = pop.querySelector('[data-wm-preset]');
+        select.addEventListener('change', () => applyPreset(select.value));
+        pop.querySelector('[data-wm-save]').addEventListener('click', () => { save(); pop.remove(); });
+        pop.querySelector('[data-wm-reset]').addEventListener('click', () => { applyPreset('design'); pop.remove(); });
+        pop.querySelector('[data-wm-close]').addEventListener('click', () => pop.remove());
+      });
+    }
     apply();
 
     const assistant = root.querySelector('#fdcs-ai-window,.fdcs-ai-window,.fdcs-assistant-window,[data-fdcs-window="assistant"]');
