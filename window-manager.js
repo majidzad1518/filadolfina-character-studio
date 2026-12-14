@@ -55,12 +55,12 @@
 }
 `;
 
-  function installStyle() {
+  function installStyle(root) {
     if (d.getElementById(STYLE_ID)) return;
     const style = d.createElement('style');
     style.id = STYLE_ID;
     style.textContent = css;
-    d.head.appendChild(style);
+    (root || d.head).appendChild(style);
   }
 
   function init(root) {
@@ -80,7 +80,7 @@
 
     // Mark initialized only after every required workspace node is available.
     root.dataset.fdcsWindowManager = '2';
-    installStyle();
+    installStyle(root);
 
     // Remove legacy splitters before constructing the one authoritative set.
     root.querySelectorAll('.fdcs-splitter').forEach(el => el.remove());
