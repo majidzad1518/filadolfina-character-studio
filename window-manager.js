@@ -30,7 +30,7 @@
 #fdcs-overlay .fdcs-wm-actions{display:flex;gap:4px;flex:none}
 #fdcs-overlay .fdcs-wm-actions button{padding:2px 7px;font-size:11px}
 #fdcs-overlay .fdcs-wm-resize{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 45%,#7192b7 46%,#7192b7 55%,transparent 56%)}
-#fdcs-overlay .fdcs-wm-hidden{display:none!important}
+#fdcs-overlay .fdcs-wm-collapsed{height:40px!important;min-height:40px!important;max-height:40px!important;overflow:hidden!important}
 @media(max-width:900px){#fdcs-overlay{height:auto!important;min-height:100dvh!important;overflow-y:auto!important}#fdcs-overlay .fdcs-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(360px,55vh) auto!important;grid-template-areas:'stage stage' 'left right'!important;gap:8px!important;overflow:visible!important;flex:none!important}#fdcs-overlay .fdcs-stage{min-height:360px!important;height:55vh!important}#fdcs-overlay .fdcs-left,#fdcs-overlay .fdcs-right{height:440px!important;min-height:320px!important}#fdcs-overlay .fdcs-splitter{display:none!important}#fdcs-overlay .fdcs-timeline{height:320px!important;max-height:none!important}}
 @media(max-width:620px){#fdcs-overlay .fdcs-main{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(320px,50vh) auto auto!important;grid-template-areas:'stage' 'left' 'right'!important}#fdcs-overlay .fdcs-stage{height:50vh!important;min-height:320px!important}#fdcs-overlay .fdcs-left,#fdcs-overlay .fdcs-right{height:420px!important}}
 `;
@@ -88,7 +88,7 @@
         if(panel.classList.contains('is-floating')){panel.style.left='';panel.style.top='';panel.style.right='8vw';panel.style.width='min(560px,calc(100vw - 24px))';panel.style.height='min(70vh,680px)';}
         else{panel.style.left='';panel.style.top='';panel.style.right='';panel.style.width='';panel.style.height='';}
       };
-      actions.querySelector('[data-wm="hide"]').onclick=()=>panel.classList.toggle('fdcs-wm-hidden');
+      actions.querySelector('[data-wm="hide"]').onclick=()=>panel.classList.toggle('fdcs-wm-collapsed');
       head.addEventListener('pointerdown',e=>{
         if(!panel.classList.contains('is-floating')||e.target.closest('button'))return;
         e.preventDefault();const r=panel.getBoundingClientRect(),sx=e.clientX,sy=e.clientY,l=r.left,t=r.top;head.setPointerCapture?.(e.pointerId);
