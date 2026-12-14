@@ -63,6 +63,46 @@
     (root || d.head).appendChild(style);
   }
 
+  function bindAssistant(root) {
+    const assistant = root.querySelector('#fdcs-ai-window,.fdcs-ai-window,.fdcs-assistant-window,[data-fdcs-window="assistant"]');
+    const top = root.querySelector('.fdcs-top');
+    if (!assistant || !top) return false;
+
+    let button = top.querySelector('[data-wm-assistant]');
+    if (!button) {
+      button = d.createElement('button');
+      button.type = 'button';
+      button.dataset.wmAssistant = '1';
+      button.textContent = '✦ دستیار';
+      top.appendChild(button);
+    }
+    if (button.dataset.wmBound !== '1') {
+      button.dataset.wmBound = '1';
+      button.addEventListener('click', () => {
+        const opening = assistant.hidden || !assistant.classList.contains('is-floating');
+        assistant.hidden = false;
+        assistant.classList.toggle('is-floating');
+        if (assistant.classList.contains('is-floating')) {
+          assistant.style.position = 'fixed';
+          assistant.style.zIndex = '100900';
+          assistant.style.left = '24px';
+          assistant.style.bottom = '24px';
+          assistant.style.right = 'auto';
+          assistant.style.top = 'auto';
+          assistant.style.width = 'min(420px,calc(100vw - 24px))';
+          assistant.style.height = 'min(70vh,640px)';
+          assistant.style.maxWidth = 'calc(100vw - 16px)';
+          assistant.style.maxHeight = 'calc(100dvh - 16px)';
+          assistant.style.resize = 'both';
+          assistant.style.overflow = 'auto';
+        } else {
+          ['position','zIndex','left','bottom','right','top','width','height','maxWidth','maxHeight','resize','overflow'].forEach(k => assistant.style[k] = '');
+        }
+      });
+    }
+    return true;
+  }
+
   function init(root) {
     if (!root || root.dataset.fdcsWindowManager === '2') return false;
     const main = root.querySelector('.fdcs-main');
@@ -252,37 +292,15 @@
     }
     apply();
 
-    const assistant = root.querySelector('#fdcs-ai-window,.fdcs-ai-window,.fdcs-assistant-window,[data-fdcs-window="assistant"]');
-    const top = root.querySelector('.fdcs-top');
-    if (assistant && top && !top.querySelector('[data-wm-assistant]')) {
-      const button = d.createElement('button');
-      button.type = 'button';
-      button.dataset.wmAssistant = '1';
-      button.textContent = '✦ دستیار';
-      button.addEventListener('click', () => {
-        assistant.hidden = false;
-        assistant.classList.toggle('is-floating');
-        if (assistant.classList.contains('is-floating')) {
-          assistant.style.position = 'fixed';
-          assistant.style.zIndex = '100900';
-          assistant.style.left = '24px';
-          assistant.style.bottom = '24px';
-          assistant.style.right = 'auto';
-          assistant.style.top = 'auto';
-          assistant.style.width = 'min(420px,calc(100vw - 24px))';
-          assistant.style.height = 'min(70vh,640px)';
-        } else {
-          ['position','zIndex','left','bottom','right','top','width','height'].forEach(k => assistant.style[k] = '');
-        }
-      });
-      top.appendChild(button);
-    }
+    bindAssistant(root);
     return true;
   }
 
   const observer = new MutationObserver(() => {
     const root = d.getElementById('fdcs-overlay');
-    if (root && root.dataset.fdcsWindowManager !== '2') init(root);
+    if (!root) return;
+    if (root.dataset.fdcsWindowManager !== '2') init(root);
+    else bindAssistant(root);
   });
   function start() {
     observer.observe(d.documentElement, { childList: true, subtree: true });
